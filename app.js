@@ -151,10 +151,24 @@ const type=v=>({word:v[0],draw(el,set){el.innerHTML=`<h2>Viết từ tiếng Anh
     const i=$('.typ',el);i.oninput=()=>set(!!i.value.trim());i.focus({preventScroll:true});
     this.check=()=>{i.disabled=true;const a=clean(i.value),b=clean(v[0]),ok=a===b;return{ok,ans:v[0],note:!ok&&lev(a,b)<=2?'Gần đúng rồi, em xem lại chính tả.':ok?v[2]:''}}}});
 const tiles=(title,top,parts,glue,ans,note,word)=>({word,draw(el,set){const T=shuf(parts.map((t,i)=>({t,i})));if(parts.length>2&&T.every((x,i)=>x.i===i))T.reverse();let pick=[];
-    el.innerHTML=`<h2>${title}</h2>${top}<div class="slots" aria-label="Câu trả lời"></div><div class="tiles">${T.map((x,i)=>`<button type="button" class="tile" lang="en" data-i="${i}">${esc(x.t)}</button>`).join('')}</div>`;
+    el.innerHTML=`<h2>${title}</h2>${top}<p class="how">Bấm vào từng ô, hoặc giữ và kéo ô đến đúng chỗ.</p><div class="slots" aria-label="Câu trả lời"></div><div class="tiles">${T.map((x,i)=>`<button type="button" class="tile" lang="en" data-i="${i}">${esc(x.t)}</button>`).join('')}</div>`;
     const sl=$('.slots',el),dr=()=>{sl.innerHTML=pick.map(i=>`<button type="button" class="tile" lang="en" data-o="${i}">${esc(T[i].t)}</button>`).join('');el.querySelectorAll('[data-i]').forEach(b=>{const u=pick.includes(+b.dataset.i);b.classList.toggle('used',u);b.disabled=u});set(pick.length===T.length)};
-    el.onclick=e=>{const b=e.target.closest('.tile');if(!b||this.lock)return;if(b.dataset.i!==undefined)pick.push(+b.dataset.i);else pick=pick.filter(i=>i!==+b.dataset.o);dr()};
-    this.lock=false;this.check=()=>{this.lock=true;return{ok:pick.map(i=>T[i].t).join(glue)===parts.join(glue),ans,note}}}});
+    const tap=b=>{if(!b||this.lock||b.disabled)return;if(b.dataset.i!==undefined)pick.push(+b.dataset.i);else pick=pick.filter(i=>i!==+b.dataset.o);dr()};
+    el.onclick=e=>{if(!e.detail)tap(e.target.closest('.tile'))}; // chỉ bàn phím; chuột và ngón tay xử lý ở pointerup
+    // Kéo thả: từ kho lên hàng trả lời, đổi chỗ trong hàng, hoặc kéo ra ngoài để bỏ
+    let g=null;const hole=document.createElement('span');hole.className='hole';
+    const drop=ok=>{if(!g)return;const d=g;g=null;d.fly?.remove();d.b.classList.remove('lift');if(!d.fly){if(ok)tap(d.b);return}
+      const at=hole.isConnected?[...sl.children].filter(x=>x!==d.b).indexOf(hole):-1;hole.remove();
+      if(ok){pick=pick.filter(i=>i!==d.i);if(at>=0)pick.splice(at,0,d.i);dr()}};
+    el.onpointerdown=e=>{const b=e.target.closest('.tile');if(!b||this.lock||g||e.button||!e.isPrimary)return;g={b,i:+(b.dataset.i??b.dataset.o),x:e.clientX,y:e.clientY,id:e.pointerId}};
+    el.onpointermove=e=>{if(!g||e.pointerId!==g.id)return;
+      if(!g.fly){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<7)return;const q=g.b.getBoundingClientRect();g.dx=g.x-q.left;g.dy=g.y-q.top;g.fly=g.b.cloneNode(true);g.fly.classList.add('fly');g.fly.style.width=q.width+'px';hole.style.width=q.width+'px';hole.style.height=q.height+'px';el.append(g.fly);g.b.classList.add('lift');try{el.setPointerCapture(g.id)}catch(_){}}
+      g.fly.style.transform=`translate(${e.clientX-g.dx}px,${e.clientY-g.dy}px) rotate(-2deg)`;
+      const z=sl.getBoundingClientRect();if(e.clientY>z.bottom+12||e.clientY<z.top-60){hole.remove();return}
+      const before=[...sl.children].find(x=>{if(x===hole||x===g.b)return false;const q=x.getBoundingClientRect();return e.clientY<q.top-4||(e.clientY<=q.bottom+4&&e.clientX<q.left+q.width/2)});
+      if(before?before.previousElementSibling!==hole:sl.lastElementChild!==hole)sl.insertBefore(hole,before||null)};
+    el.onpointerup=()=>drop(true);el.onpointercancel=()=>drop(false);
+    this.lock=false;this.check=()=>{drop(false);this.lock=true;return{ok:pick.map(i=>T[i].t).join(glue)===parts.join(glue),ans,note}}}});
 const order=(s,vi,t='Sắp xếp thành câu đúng')=>{const end=/[.!?]$/.exec(s)?.[0]||'';return tiles(t,`<p class="big vi">${esc(vi)}</p>`,s.replace(/[.!?]$/,'').split(' '),' ',s,'')};
 const spell=v=>tiles('Ghép chữ thành từ',`<div class="line">${hasV()?sayB(v[0]).replace(/aria-label="[^"]*"/,'aria-label="Nghe từ cần ghép"'):''}<p class="w vi">${esc(v[2])}</p></div>`,[...v[0]],'',v[0],v[2],v[0]);
 const pat=p=>({info:1,draw(el){el.innerHTML=`<h2>Mẫu câu</h2><div class="flash b"><p class="w" style="font-size:clamp(26px,4.500vw,36px)">${esc(p[0])}</p><p class="big vi">${esc(p[1])}</p><hr><div class="line">${sayB(p[2],'Nghe câu')}<p class="big"><b lang="en">${esc(p[2])}</b><br><span class="vi">${esc(p[3])}</span></p></div></div>`}});
