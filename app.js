@@ -79,7 +79,7 @@ const rx=w=>new RegExp('(^|[^\\w])('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')(
 const ctx=(u,v)=>{for(const p of u.t)for(const [a,b] of sents(p)){const s=p.slice(a,b).trim(),m=rx(v[1]).exec(s);if(m){const i=m.index+m[1].length;return[s.slice(0,i),m[2],s.slice(i+m[2].length)]}}return['',v[1],'']};
 const passage=(u,ev)=>{
   const vs=u.v.map((v,i)=>[v[1],i]).sort((a,b)=>b[0].length-a[0].length),seen=new Set();
-  return `<h3 lang="en">${esc(u.en)}</h3>${u.img?`<img src="img/p${u.p}.jpg" alt="">`:''}`+u.t.map(p=>{
+  return `<h3 lang="en">${esc(u.en)}</h3>${u.img?`<img src="img/p${u.p}.jpg" alt="" class="${u.img===2?'art':''}">`:''}`+u.t.map(p=>{
     const hits=[];for(const [w,i] of vs){if(seen.has(i))continue;const m=rx(w).exec(p);if(!m)continue;const a=m.index+m[1].length,b=a+m[2].length;if(hits.some(h=>a<h[1]&&b>h[0]))continue;hits.push([a,b,i]);seen.add(i)}
     hits.sort((x,y)=>x[0]-y[0]);
     const e=ev?p.toLowerCase().indexOf(ev.toLowerCase()):-1;
@@ -104,7 +104,7 @@ const home=()=>{const n=next(),fin=U.filter(u=>count(u)===7).length,kw=Object.ke
   $('#openall').onchange=e=>{open_=e.target.checked;try{localStorage.setItem(KEY+'-open',open_?'1':'0')}catch(_){}};
   $('#reset').onclick=()=>ask('Xóa toàn bộ điểm, từ đã học và câu trả lời? Không lấy lại được.',()=>{S=blank(Date.now());save();stats();home()})};
 const unit=u=>{const f=LES.findIndex((_,l)=>!done(u,l));
-  main.innerHTML=`<section class="stage" style="${band(u.s)};min-height:calc(100dvh - 64px)"><div><header><a class="back" href="#home">Về lộ trình</a>${u.img?`<img class="pic" src="img/p${u.p}.jpg" alt="">`:A.scene(u.s)}<h2 lang="en">${esc(u.en)}</h2><p>Unit ${u.i+1}. ${esc(u.vi)}. Trang ${u.p} trong PDF.</p></header>
+  main.innerHTML=`<section class="stage" style="${band(u.s)};min-height:calc(100dvh - 64px)"><div><header><a class="back" href="#home">Về lộ trình</a>${u.img?`<img class="pic${u.img===2?' art':''}" src="img/p${u.p}.jpg" alt="">`:A.scene(u.s)}<h2 lang="en">${esc(u.en)}</h2><p>Unit ${u.i+1}. ${esc(u.vi)}. Trang ${u.p} trong PDF.</p></header>
   <ol class="trail"><svg></svg>${LES.map(([t,n],l)=>{const d=done(u,l),c=can(u,l);return `<li style="--k:${K[l%4]}" class="${l===f?'now':''}"><button id="l${l}" data-l="${l}" ${c?'':'disabled'}><span class="bub" style="--p:${d?100:0}"><span>${c?A.ic[t]:A.ic.lock}</span></span><span><strong>${n}</strong><small>${d?stars(d):c?LD(u,l):'Học bài trước để mở'}</small></span></button></li>`}).join('')}</ol></div></section>`;
   main.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>start(u,+b.dataset.l))};
 const slice=(u,l)=>u.v.slice(l*4,l===2?undefined:l*4+4);
