@@ -36,7 +36,7 @@ nav a[aria-current]{color:var(--act);background:light-dark(#e6ebff,#2a2f5c)}
 .bub{flex:none;width:88px;height:88px;border-radius:50%;padding:7px;background:conic-gradient(#0f9d63 calc(var(--p)*1%),light-dark(#ffffff,#454a78) 0);box-shadow:0 5px 0 #20233f33}
 .bub>*{width:100%;height:100%;border-radius:50%;background:#fff;object-fit:cover;display:grid;place-items:center;color:#20233f;font-weight:800;font-size:28px}
 .bub svg{padding:16px}
-a:hover .bub,button:not(:disabled):hover .bub{transform:translateY(-3px)}
+@media(hover:hover){a:hover .bub,button:not(:disabled):hover .bub{transform:translateY(-3px)}}a:active .bub,button:not(:disabled):active .bub{transform:scale(.95)}
 .trail strong{display:block;font:700 19px/1.2 "Baloo 2",sans-serif}.trail small{display:block;font-size:14px;line-height:1.35;margin-top:2px}
 .now .bub{outline:4px solid var(--fox);outline-offset:3px}
 .trail button:disabled{cursor:default}.trail button:disabled .bub>*{background:light-dark(#e4e1d8,#30345a);color:light-dark(#77768a,#a3a6c9)}
@@ -85,14 +85,14 @@ mark{background:var(--mark);color:inherit;border-radius:5px;padding:0 3px}
 .foot .btn{min-width:170px}
 .text{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,30px);font-size:18px;line-height:1.75}
 .text h3{font-size:26px;margin-bottom:12px}.text p+p{margin-top:14px}.text img{float:right;width:min(42%,230px);margin:0 0 10px 16px;background:#fff;border-radius:14px;padding:6px}
-.text .v{all:unset;cursor:pointer;border-bottom:3px dotted var(--fox);font-weight:600}.text .v:focus-visible{outline:3px solid var(--act)}
+.text .v{cursor:pointer;border-bottom:3px dotted var(--fox);font-weight:600}.text .v:focus-visible{outline:3px solid var(--act)}
 .text .on{background:light-dark(#d9e3ff,#33408a)}.text .ev{background:var(--mark)}
 .tip{position:sticky;bottom:0;background:light-dark(#20233f,#f3f1ea);color:light-dark(#fff,#20233f);border-radius:16px;padding:12px 18px;display:flex;gap:12px;align-items:center;margin-top:14px;line-height:1.35;font-size:16px}
 .end{text-align:center;justify-items:center;padding-top:4vh}.end>svg{width:min(290px,70vw);height:auto}.end .stars svg{width:52px;height:52px}
 .end dl{display:flex;gap:34px;margin:0;justify-content:center}.end dt{color:var(--soft);font-size:15px}.end dd{margin:0;font:800 32px/1.1 "Baloo 2",sans-serif}
 dialog{border:0;border-radius:22px;padding:26px;max-width:min(420px,90vw);background:var(--card);color:var(--ink);font-size:18px}dialog::backdrop{background:#10132ab0}dialog div{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
 @media(min-width:760px){.trail{--step:72px}.stage>div{grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:56px}.stage header{position:sticky;top:90px}}
-@media(min-width:980px){.q.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px;align-items:start}.q.two>.side{position:sticky;top:0}.q.two .tog{display:none}.q.two .text[hidden]{display:block!important}}
+@media(min-width:740px){.q.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,3vw,36px);align-items:start}.q.two>.side{position:sticky;top:0}.q.two .tog{display:none}.q.two .text[hidden]{display:block!important}}
 @media(max-width:600px){#top{gap:0 12px}.stats{gap:12px}nav{order:3;width:100%}nav a{flex:1;text-align:center;padding:9px 6px}.logo{font-size:21px}.opts.g2.short{gap:9px}.opt{padding:10px 13px}.foot .btn{flex:1}.text{font-size:17px}.text img{width:40%}.hero>svg{height:500px}.stage header svg{height:120px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .q.two>.side{width:100%}
@@ -104,3 +104,20 @@ dialog{border:0;border-radius:22px;padding:26px;max-width:min(420px,90vw);backgr
 .en-q .gap{color:light-dark(#a8330a,#ffc27a)}
 .vi,.opt[data-vi]{color:var(--vi)}
 #qq{width:100%}
+
+/* iPad và iPhone */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,label,.v,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,.trail a,nav a,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input[type=search],.typ,textarea{-webkit-appearance:none;appearance:none}
+.typ:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.opt:active:not(:disabled),.tile:active{transform:translateY(2px)}
+.body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#top{padding:calc(8px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 8px max(4vw,16px,env(safe-area-inset-left,0px))}
+.bar{padding:calc(10px + env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) 10px max(4vw,16px,env(safe-area-inset-left,0px))}
+.body,.foot,.stage,footer,.page,.hero>div{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+footer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+.kb .foot{padding-block:8px}.kb .bar{padding-block:4px}.kb .body{padding-block:6px 12px}.kb .q{gap:12px}.kb .foot .btn{min-height:46px}
+@media(pointer:coarse) and (min-width:740px) and (min-height:600px){.opt{min-height:64px;font-size:19px}.tile{min-height:54px;min-width:52px;font-size:21px;padding:10px 18px}.tiles,.slots{gap:11px}.trail strong{font-size:22px}.trail small{font-size:16px}.bub{width:104px;height:104px}.text{font-size:19px}}
+@media(max-height:480px) and (orientation:landscape){.bar{padding-block:4px}.foot{padding-block:8px}.q{gap:12px}.slots{min-height:64px}.w{font-size:30px}#top{position:static}}
+@media(min-width:760px) and (max-width:1000px){.trail{--step:44px}.stage>div{grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:36px}}

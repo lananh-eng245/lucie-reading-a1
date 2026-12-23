@@ -46,16 +46,32 @@ const stats=()=>{$('#stats').innerHTML=`<span title="Số ngày học liên ti�
 
 /* ---------- Đọc thành tiếng ---------- */
 let tts=null,voice=null,sid=0;const syn=window.speechSynthesis;
-const pickV=()=>{const v=(syn?.getVoices()||[]).filter(x=>/^en/i.test(x.lang));voice=v.find(x=>/en.GB/i.test(x.lang)&&/female|sonia|google/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang))||v.find(x=>/en.US/i.test(x.lang))||v[0]||null};
+// iOS có nhiều giọng máy và giọng đùa: bỏ qua, ưu tiên giọng tự nhiên
+const ODD=/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
+const pickV=()=>{const e=(syn?.getVoices()||[]).filter(x=>/^en/i.test(x.lang)),g=e.filter(x=>!ODD.test(x.name)),v=g.length?g:e;voice=v.find(x=>/en.GB/i.test(x.lang)&&/kate|serena|martha|stephanie/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang)&&/female|sonia|google/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang))||v.find(x=>/en.US/i.test(x.lang))||v[0]||null};
 if(syn){pickV();syn.addEventListener?.('voiceschanged',pickV)}
-const hush=()=>{sid++;try{syn?.cancel()}catch(_){}try{tts?.stop()}catch(_){}};
-const say=(t,rate=.88)=>new Promise(res=>{hush();const me=sid;
-  if(voice||(syn&&!tts)){const u=new SpeechSynthesisUtterance(t);u.lang=voice?.lang||'en-GB';if(voice)u.voice=voice;u.rate=rate;u.onend=()=>res(me===sid);u.onerror=()=>res(false);say.keep=u;syn.speak(u)}
+const hush=()=>{sid++;try{if(syn&&(syn.speaking||syn.pending))syn.cancel()}catch(_){}try{tts?.stop()}catch(_){}};
+const say=(t,rate=.88)=>new Promise(res=>{const was=syn&&(syn.speaking||syn.pending);hush();const me=sid;if(syn&&!voice)pickV();
+  if(voice||(syn&&!tts)){const u=new SpeechSynthesisUtterance(t);u.lang=voice?.lang||'en-GB';if(voice)u.voice=voice;u.rate=rate;
+    // Safari đôi khi không báo đã đọc xong: tự chuyển câu sau một khoảng dư
+    let w=setTimeout(()=>res(me===sid),4000+t.length*130/rate);const end=ok=>{clearTimeout(w);res(ok)};
+    u.onend=()=>end(me===sid);u.onerror=()=>end(false);say.keep=u;
+    const go=()=>{if(me!==sid)return end(false);try{syn.resume()}catch(_){}syn.speak(u)};
+    was?setTimeout(go,70):go()}
   else if(tts)tts.speak(t,{language:'en',rate}).then(()=>res(me===sid),()=>res(false));else res(false)});
 const hasV=()=>!!(voice||tts);
 const sayB=(t,l='Nghe')=>`<button class="say" type="button" data-say="${esc(t)}" aria-label="${l}: ${esc(t)}">${A.ic.say}</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
-let ac;const ding=ok=>{try{ac??=new AudioContext();[ok?660:240,ok?880:200].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.1;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(_){}};
+let ac;const ding=ok=>{try{ac??=new AudioContext();if(ac.state!=='running')ac.resume();[ok?660:240,ok?880:200].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.1;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(_){}};
+
+// iOS chỉ cho phát tiếng sau lần chạm đầu tiên
+document.addEventListener('touchend',()=>{try{if(syn&&!syn.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}ac??=new AudioContext();ac.resume()}catch(_){}},{once:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
+// Bàn phím iOS che phần dưới màn hình: bài học co theo vùng còn nhìn thấy
+const vv=window.visualViewport,fit=()=>{const L=document.querySelector('#lesson');if(!vv||vv.scale>1.05){L.style.height=L.style.top='';return}const kb=innerHeight-vv.height>120;L.style.top=kb?vv.offsetTop+'px':'';L.style.height=kb?vv.height+'px':'';L.style.bottom=kb?'auto':'';L.classList.toggle('kb',kb);
+  const f=document.activeElement;if(kb&&f?.matches('.typ,textarea'))f.scrollIntoView({block:'nearest'})};
+vv?.addEventListener('resize',fit);vv?.addEventListener('scroll',fit);
+try{navigator.storage?.persist?.()}catch(_){}
 
 /* ---------- Câu trong bài ---------- */
 const sents=p=>{const out=[];let a=0;const re=/[.!?]["”']?\s+(?=["“'A-Z(])/g;let m;while(m=re.exec(p)){if(/\b(Mr|Mrs|Dr)\.\s+$/.test(p.slice(a,re.lastIndex)))continue;out.push([a,re.lastIndex]);a=re.lastIndex}out.push([a,p.length]);return out};
@@ -67,7 +83,7 @@ const passage=(u,ev)=>{
     const hits=[];for(const [w,i] of vs){if(seen.has(i))continue;const m=rx(w).exec(p);if(!m)continue;const a=m.index+m[1].length,b=a+m[2].length;if(hits.some(h=>a<h[1]&&b>h[0]))continue;hits.push([a,b,i]);seen.add(i)}
     hits.sort((x,y)=>x[0]-y[0]);
     const e=ev?p.toLowerCase().indexOf(ev.toLowerCase()):-1;
-    return `<p lang="en">${sents(p).map(([a,b])=>{let h='',c=a;for(const [x,y,i] of hits)if(x>=a&&y<=b){h+=esc(p.slice(c,x))+`<button type="button" class="v" data-v="${i}">${esc(p.slice(x,y))}</button>`;c=y}
+    return `<p lang="en">${sents(p).map(([a,b])=>{let h='',c=a;for(const [x,y,i] of hits)if(x>=a&&y<=b){h+=esc(p.slice(c,x))+`<span role="button" tabindex="0" class="v" data-v="${i}">${esc(p.slice(x,y))}</span>`;c=y}
       h+=esc(p.slice(c,b));return `<span class="s${e>=0&&e<b&&e+ev.length>a?' ev':''}">${h}</span>`}).join('')}</p>`}).join('')};
 
 /* ---------- Trang ---------- */
@@ -88,7 +104,7 @@ const home=()=>{const n=next(),fin=U.filter(u=>count(u)===7).length,kw=Object.ke
   $('#openall').onchange=e=>{open_=e.target.checked;try{localStorage.setItem(KEY+'-open',open_?'1':'0')}catch(_){}};
   $('#reset').onclick=()=>ask('Xóa toàn bộ điểm, từ đã học và câu trả lời? Không lấy lại được.',()=>{S=blank(Date.now());save();stats();home()})};
 const unit=u=>{const f=LES.findIndex((_,l)=>!done(u,l));
-  main.innerHTML=`<section class="stage" style="${band(u.s)};min-height:calc(100vh - 64px)"><div><header><a class="back" href="#home">Về lộ trình</a>${u.img?`<img class="pic" src="img/p${u.p}.jpg" alt="">`:A.scene(u.s)}<h2 lang="en">${esc(u.en)}</h2><p>Unit ${u.i+1}. ${esc(u.vi)}. Trang ${u.p} trong PDF.</p></header>
+  main.innerHTML=`<section class="stage" style="${band(u.s)};min-height:calc(100dvh - 64px)"><div><header><a class="back" href="#home">Về lộ trình</a>${u.img?`<img class="pic" src="img/p${u.p}.jpg" alt="">`:A.scene(u.s)}<h2 lang="en">${esc(u.en)}</h2><p>Unit ${u.i+1}. ${esc(u.vi)}. Trang ${u.p} trong PDF.</p></header>
   <ol class="trail"><svg></svg>${LES.map(([t,n],l)=>{const d=done(u,l),c=can(u,l);return `<li style="--k:${K[l%4]}" class="${l===f?'now':''}"><button id="l${l}" data-l="${l}" ${c?'':'disabled'}><span class="bub" style="--p:${d?100:0}"><span>${c?A.ic[t]:A.ic.lock}</span></span><span><strong>${n}</strong><small>${d?stars(d):c?LD(u,l):'Học bài trước để mở'}</small></span></button></li>`}).join('')}</ol></div></section>`;
   main.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>start(u,+b.dataset.l))};
 const slice=(u,l)=>u.v.slice(l*4,l===2?undefined:l*4+4);
@@ -131,8 +147,8 @@ const match=vs=>({auto:1,draw(el,set,finish){el.innerHTML=`<h2>Nối từ với 
       else{bad++;for(const x of[q,b]){x.classList.add('no');setTimeout(()=>x.classList.remove('no'),500)}}})}});
 const clean=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/[^a-z' -]/g,'').replace(/[\s-]+/g,' ').trim();
 const lev=(a,b)=>{let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]!==b[j-1]));p=t}}return r[b.length]};
-const type=v=>({word:v[0],draw(el,set){el.innerHTML=`<h2>Viết từ tiếng Anh</h2><p class="w vi">${esc(v[2])}</p><div class="line">${hasV()?sayB(v[0]).replace(/aria-label="[^"]*"/,'aria-label="Nghe từ cần viết"'):''}<p class="big" style="letter-spacing:.12em" aria-label="Gợi ý chữ cái đầu">${esc(v[0].split(' ').map(w=>w[0]+w.slice(1).replace(/[a-z]/gi,'_')).join('   '))}</p></div><input class="typ" id="typ" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Viết từ" placeholder="Viết ở đây">`;
-    const i=$('.typ',el);i.oninput=()=>set(!!i.value.trim());setTimeout(()=>i.focus(),50);
+const type=v=>({word:v[0],draw(el,set){el.innerHTML=`<h2>Viết từ tiếng Anh</h2><p class="w vi">${esc(v[2])}</p><div class="line">${hasV()?sayB(v[0]).replace(/aria-label="[^"]*"/,'aria-label="Nghe từ cần viết"'):''}<p class="big" style="letter-spacing:.12em" aria-label="Gợi ý chữ cái đầu">${esc(v[0].split(' ').map(w=>w[0]+w.slice(1).replace(/[a-z]/gi,'_')).join('   '))}</p></div><input class="typ" id="typ" lang="en" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Viết từ" placeholder="Viết ở đây">`;
+    const i=$('.typ',el);i.oninput=()=>set(!!i.value.trim());i.focus({preventScroll:true});
     this.check=()=>{i.disabled=true;const a=clean(i.value),b=clean(v[0]),ok=a===b;return{ok,ans:v[0],note:!ok&&lev(a,b)<=2?'Gần đúng rồi, em xem lại chính tả.':ok?v[2]:''}}}});
 const tiles=(title,top,parts,glue,ans,note,word)=>({word,draw(el,set){const T=shuf(parts.map((t,i)=>({t,i})));if(parts.length>2&&T.every((x,i)=>x.i===i))T.reverse();let pick=[];
     el.innerHTML=`<h2>${title}</h2>${top}<div class="slots" aria-label="Câu trả lời"></div><div class="tiles">${T.map((x,i)=>`<button type="button" class="tile" lang="en" data-i="${i}">${esc(x.t)}</button>`).join('')}</div>`;
@@ -154,7 +170,7 @@ const quest=(u,q,n)=>{const m=mc('Câu hỏi '+n,`<p class="big en-q" lang="en">
   return{wide:1,draw(el,set){el.innerHTML=`<article class="text" id="pt" hidden>${passage(u)}</article><div class="side q"><button type="button" class="btn ghost tog" aria-expanded="false" aria-controls="pt">Xem lại bài đọc</button><div class="q" id="qq"></div></div>`;tipOn(el,u);
     const pt=$('#pt',el),tg=$('.tog',el);tg.onclick=()=>{pt.hidden=!pt.hidden;tg.setAttribute('aria-expanded',!pt.hidden);tg.textContent=pt.hidden?'Xem lại bài đọc':'Ẩn bài đọc'};
     m.draw($('#qq',el),set);this.key=m.key;
-    this.check=()=>{const r=m.check();pt.innerHTML=passage(u,q[4]);tipOn(el,u);const e=$('.ev',pt);if(innerWidth>=980)e?.scrollIntoView({block:'nearest'});r.note='Trong bài: “'+[...pt.querySelectorAll('.ev')].map(x=>x.textContent.trim()).join(' ')+'”';return r}}}};
+    this.check=()=>{const r=m.check();pt.innerHTML=passage(u,q[4]);tipOn(el,u);const e=$('.ev',pt);if(innerWidth>=740)e?.scrollIntoView({block:'nearest'});r.note='Trong bài: “'+[...pt.querySelectorAll('.ev')].map(x=>x.textContent.trim()).join(' ')+'”';return r}}}};
 const think=u=>({info:1,label:'Hoàn thành',draw(el){el.innerHTML=`<h2>Nghĩ rộng hơn</h2><p class="big en-q" lang="en">${esc(u.g)}</p><p>Viết 2 đến 4 câu tiếng Anh. Câu này không chấm điểm, em có thể đưa bố mẹ hoặc thầy cô xem. Gợi ý mở đầu: <span lang="en">I think … because … / Some people believe … / However, …</span></p><textarea id="think" rows="6" lang="en" aria-label="Câu trả lời của em">${esc(S.ans[u.p]?.t||'')}</textarea>`;
   $('#think',el).oninput=e=>{S.ans[u.p]={t:e.target.value,u:Date.now()};save()}}});
 
@@ -189,6 +205,6 @@ const start=(u,l)=>run(build(u,l),(s,r)=>{const k=dk(u.p,l);S.done[k]=Math.max(S
   if(location.hash!=='#u'+(u.i+1))history.replaceState(null,'','#u'+(u.i+1));
   return l<6?{title:'Xong bài '+LES[l][1],next:()=>start(u,l+1),label:'Bài tiếp: '+LES[l+1][1]}:{title:`Xong Unit ${u.i+1}: ${esc(u.en)}`,...(U[u.i+1]?{next:()=>{location.hash='u'+(u.i+2)},label:'Đến Unit '+(u.i+2)}:{})}});
 const review=ks=>run(shuf(ks.map((k,i)=>{const{v,u}=DB[k];return[type,x=>en2vi(u,x),x=>gap(u,x),x=>listen(u,x)][i%4](v)})),(s,r)=>{ks.forEach(k=>grade(k,!r.wrong.has(k),true));return{title:'Ôn xong '+ks.length+' từ'}});
-document.addEventListener('keydown',e=>{if(!R||$('#ask').open)return;if(e.key==='Enter'&&!e.isComposing&&!e.target.matches('textarea')&&(e.target===document.body||e.target.matches('.typ,.opt'))){e.preventDefault();act()}else if(/^[1-4]$/.test(e.key)&&!e.target.matches('input,textarea')&&R.state==='check')R.q[R.i].x.key?.(+e.key);else if(e.key==='Escape')$('#quit').click()});
+document.addEventListener('keydown',e=>{if(e.target.matches?.('.v')&&/^(Enter| )$/.test(e.key)){e.preventDefault();e.target.click();return}if(!R||$('#ask').open)return;if(e.key==='Enter'&&!e.isComposing&&!e.target.matches('textarea')&&(e.target===document.body||e.target.matches('.typ,.opt'))){e.preventDefault();act()}else if(/^[1-4]$/.test(e.key)&&!e.target.matches('input,textarea')&&R.state==='check')R.q[R.i].x.key?.(+e.key);else if(e.key==='Escape')$('#quit').click()});
 route();
 }
