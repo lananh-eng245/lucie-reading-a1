@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lucie đọc sách</title>
+<meta name="claude:search" content="Web luyện đọc hiểu tiếng Anh cho Lucie, đi theo lộ trình từng bước giống Duolingo. 43 unit, mỗi unit có 3 bài từ vựng, mẫu câu, viết từ, sắp xếp câu và bài đọc kèm câu hỏi. Có ôn từ vựng, sổ từ, điểm và chuỗi ngày học. Giao diện là một con đường đi từ bình minh đến đêm sao với chú cáo đọc sách.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <a class="logo" href="#home" id="logo">Lucie đọc sách</a>
+  <nav aria-label="Chính"><a href="#home" id="nav-home">Lộ trình</a><a href="#words" id="nav-words">Từ vựng<b id="due"></b></a></nav>
+  <p class="stats" id="stats"></p>
+</header>
+<main id="main"></main>
+<section id="lesson" hidden aria-label="Bài học"></section>
+<dialog id="ask"><p id="ask-t"></p><div><button id="ask-no" class="btn ghost">Không</button><button id="ask-yes" class="btn">Đồng ý</button></div></dialog>
+<script src="data.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
