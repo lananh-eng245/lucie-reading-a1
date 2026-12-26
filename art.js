@@ -35,7 +35,7 @@ ${i<4?cloud(120,120,.8,.6)+cloud(980,90,.9,.7):''}
 <path fill="${c.far}" d="M0 270C160 190 300 200 470 250s300-70 460-30 200 40 270 10v200H0z"/>
 <path fill="${c.mid}" d="M0 320c200-70 420-60 620-10s400-50 580-20v140H0z"/><path fill="${c.edge}" d="M0 320c200-70 420-60 620-10s400-50 580-20v10c-180-30-380 70-580 20S200 260 0 330z"/>
 ${tree(180,318,.8,c.edge,c.near)+tree(250,310,1,c.edge,c.near)+tree(500,318,.7,c.edge,c.near)+tree(1130,320,1,c.edge,c.near)}
-${i?extra[i](c):''}
+${i===7&&hero?`<g transform="translate(200 0)">${extra[7](c).split('</g>')[0]}</g></g>`:i?extra[i](c):''}
 <path fill="${c.near}" d="M0 380c260-50 480-10 700 0s360-30 500-20v70H0z"/>${i?'':extra[0](c)}
 ${hero?`<ellipse cx="960" cy="392" rx="120" ry="12" fill="#20122a" opacity=".35"/>`+fox('transform="translate(815 96) scale(1.2)"'):''}</svg>`};
 const I=(d,v='0 0 24 24')=>`<svg viewBox="${v}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

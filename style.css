@@ -132,3 +132,5 @@ footer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 .bub img{object-position:50% 0}
 .pic.art{width:min(100%,260px);max-height:none;aspect-ratio:1;padding:0;background:none}
 .text img.art{padding:0;background:none}
+
+@media(max-width:700px){.hero.kind{background:#d9ecfb}}
