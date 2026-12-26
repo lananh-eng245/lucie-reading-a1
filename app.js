@@ -154,11 +154,13 @@ const mc=(title,top,right,wrong,o={})=>({draw(el,set){const op=shuf([right,...wr
 const enOf=(u,t)=>(u.v.find(v=>v[2]===t)||Object.values(DB).find(d=>d.v[2]===t)?.v)?.[0];
 const card=(u,v)=>({info:1,draw(el){const c=ctx(u,v);el.innerHTML=`<h2>Từ mới</h2><div class="flash"><div class="line">${sayB(v[0])}<p class="w" lang="en">${esc(v[0])}</p></div><p class="ipa">/${esc(v[3])}/</p><p class="big vi" data-say="${esc(v[0])}"><b>${esc(v[2])}</b></p>${v[4]?`<p lang="en">${esc(v[4])}</p>`:''}<hr><div class="line"><p class="big" lang="en" style="flex:1">${esc(c[0])}<mark>${esc(c[1])}</mark>${esc(c[2])}</p>${sayB(c.join(''),'Nghe câu')}</div></div>`;if(hasV())say(v[0])}});
 const others=(u,v,n,f)=>{const out=[];for(const x of shuf([...u.v,...shuf(U.filter(y=>y.s===u.s&&y!==u)).flatMap(y=>y.v).slice(0,20)].slice(0)))if(x[2]!==v[2]&&x[0]!==v[0]&&x[f]!==v[f]&&!out.includes(x[f]))out.push(x[f]);return out.slice(0,n)};
-const near=(u,v,n,f)=>{const o=[...new Set(shuf(u.v.filter(x=>x[2]!==v[2]&&x[0]!==v[0])).map(x=>x[f]))].slice(0,n);return o.length<n?others(u,v,n,f):o};
+// Bài từ vựng chỉ hỏi và làm đáp án nhiễu bằng từ đã giới thiệu: KN = các từ đã gặp đến lúc này trong unit
+let KN=null;
+const near=(u,v,n,f)=>{if(KN){const h=U.filter(y=>kin(y)===kin(u)&&y.i<u.i).slice(-6).flatMap(y=>y.v).filter(x=>S.w[x[0]]),r=[];for(const x of[...shuf(KN),...shuf(h)])if(x[2]!==v[2]&&x[0]!==v[0]&&x[f]!==v[f]&&!r.includes(x[f]))r.push(x[f]);return r.slice(0,n)}const o=[...new Set(shuf(u.v.filter(x=>x[2]!==v[2]&&x[0]!==v[0])).map(x=>x[f]))].slice(0,n);return o.length<n?others(u,v,n,f):o};
 const en2vi=(u,v)=>mc('Từ này nghĩa là gì?',`<div class="line en-q">${sayB(v[0])}<p class="w" lang="en">${esc(v[0])}</p></div>`,v[2],near(u,v,3,2),{toEn:t=>enOf(u,t),word:v[0],note:v[0]+': '+v[2]});
 const vi2en=(u,v)=>mc('Chọn từ tiếng Anh đúng',`<p class="w vi">${esc(v[2])}</p>`,v[0],near(u,v,3,0),{en:1,word:v[0],note:v[0]+': '+v[2],g2:1});
 const listen=(u,v)=>hasV()?mc('Nghe và chọn từ em nghe được',`<div class="line">${sayB(v[0])}<p>Bấm loa để nghe lại</p></div>`,v[0],near(u,v,3,0),{en:1,word:v[0],auto:v[0],note:v[0]+': '+v[2],g2:1}):vi2en(u,v);
-const gap=(u,v)=>{const c=ctx(u,v);return mc('Điền từ vào câu trong bài',`<p class="big en-q" lang="en">${esc(c[0])}<b class="gap">______</b>${esc(c[2])}</p><p class="vi">Nghĩa của từ cần điền: <b>${esc(v[2])}</b></p>`,c[1],near(u,v,3,1),{en:1,word:v[0],note:c.join(''),g2:1})};
+const gap=(u,v)=>{const c=ctx(u,v),T=u.t.join(' ').toLowerCase();return mc('Điền từ vào câu trong bài',`<p class="big en-q" lang="en">${esc(c[0])}<b class="gap">______</b>${esc(c[2])}</p><p class="vi">Nghĩa của từ cần điền: <b>${esc(v[2])}</b></p>`,c[1],near(u,v,7,1).filter(x=>!T.includes((c[0]+x+c[2]).toLowerCase())).slice(0,3),{en:1,word:v[0],note:c.join(''),g2:1})};
 const match=vs=>({auto:1,draw(el,set,finish){el.innerHTML=`<h2>Nối từ với nghĩa</h2><div class="opts g2 short">${(()=>{const a=shuf(vs),b=shuf(vs);return a.map((x,i)=>`<button type="button" class="opt" lang="en" data-k="${esc(x[0])}" data-c="0">${esc(x[0])}</button><button type="button" class="opt" data-k="${esc(b[i][0])}" data-c="1" data-vi>${esc(b[i][2])}</button>`).join('')})()}</div>`;
     let p=null,left=vs.length,bad=0;el.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(hasV())say(b.dataset.k);
       if(!p||p.dataset.c===b.dataset.c){p?.setAttribute('aria-pressed',false);p=b;b.setAttribute('aria-pressed',true);return}
@@ -209,7 +211,12 @@ const think=u=>({info:1,label:'Hoàn thành',draw(el){el.innerHTML=`<h2>Nghĩ r�
   if(!kin(u))$('#think',el).oninput=e=>{S.ans[u.p]={t:e.target.value,u:Date.now()};save()}}});
 
 /* ---------- Chạy bài ---------- */
-const build=(u,l)=>{if(l<3){const W=slice(u,l),q=[card(u,W[0]),card(u,W[1]),en2vi(u,W[0]),listen(u,W[1]),...W.slice(2).map(v=>card(u,v))];W.slice(2).forEach((v,i)=>q.push(i%2?listen(u,v):en2vi(u,v)));return[...q,...(W.length>5?[match(W.slice(0,W.length>>1)),match(W.slice(W.length>>1))]:[match(W.length<4?[...W,...shuf(u.v.filter(v=>!W.includes(v))).slice(0,4-W.length)]:W)]),...shuf(W).slice(0,2).map(v=>gap(u,v)),...shuf(W).slice(0,2).map(v=>vi2en(u,v))]}
+const build=(u,l)=>{if(l<3){const W=slice(u,l),cu=u.v.slice(0,u.v.indexOf(W[0])),q=[];KN=[...cu];
+    const moi=v=>{KN.push(v);q.push(card(u,v))},hoi=f=>q.push(f());moi(W[0]);if(W[1])moi(W[1]);
+    hoi(()=>en2vi(u,W[0]));if(W[1])hoi(()=>listen(u,W[1]));
+    for(let i=2;i<W.length;i+=2){const c=W.slice(i,i+2);c.forEach(moi);c.forEach((v,k)=>hoi(()=>(i+k)%2?listen(u,v):en2vi(u,v)))}
+    const M=W.length<4?[...W,...shuf(cu).slice(0,4-W.length)]:W;q.push(...(M.length>5?[match(M.slice(0,M.length>>1)),match(M.slice(M.length>>1))]:[match(M)]));
+    shuf(W).slice(0,2).forEach(v=>hoi(()=>gap(u,v)));shuf(W).slice(0,2).forEach(v=>hoi(()=>vi2en(u,v)));KN=null;return q}
   if(l===3)return[...u.pat.map(pat),...u.f.map(fill),...u.pat.map(p=>order(p[2],p[3]))];
   if(l===4&&kin(u)){const V=shuf(u.v).sort((a,b)=>(S.w[a[0]]?.b??1)-(S.w[b[0]]?.b??1));return V.filter(v=>/^[a-z]{3,8}$/i.test(v[0])).slice(0,6).map(spell)} // mầm non: chỉ bấm chọn chữ cái, không gõ phím
   if(l===4){const V=shuf(u.v).sort((a,b)=>(S.w[a[0]]?.b??1)-(S.w[b[0]]?.b??1)),a=V.filter(v=>/^[a-z]{4,10}$/.test(v[0])).slice(0,3);return[...a.map(spell),...V.filter(v=>!a.includes(v)&&(u.p<100||v[0].length<19)).slice(0,6).map(type)]}
