@@ -110,7 +110,7 @@ const unit=u=>{const f=LES.findIndex((_,l)=>!done(u,l));
 // Unit nhiều từ (trên 13) chia đều ba bài; các unit khác giữ 4, 4, còn lại
 const slice=(u,l)=>{const n=u.v.length,k=n>13||n<11?[0,Math.ceil(n/3),Math.ceil(n*2/3),n]:[0,4,8,n];return u.v.slice(k[l],k[l+1])};
 const SRC=u=>u.p>100?'Bài đọc thêm':`Trang ${u.p} trong PDF`;
-const LD=(u,l)=>l<3?esc(slice(u,l).map(v=>v[0]).join(', ')):['2 mẫu câu quan trọng trong bài','Nhớ mặt chữ, viết đúng chính tả',u.o.length+' câu xáo trộn',`Đọc cả bài rồi trả lời ${u.q.length} câu hỏi`][l-3];
+const LD=(u,l)=>l<3?esc(slice(u,l).map(v=>v[0]).join(', ')):[u.pat.length+(u.pat.length>2?' mẫu câu khó trong bài':' mẫu câu quan trọng trong bài'),'Nhớ mặt chữ, viết đúng chính tả',u.o.length+' câu xáo trộn',`Đọc cả bài rồi trả lời ${u.q.length} câu hỏi`][l-3];
 const words=()=>{const d=dueW(),kn=Object.keys(S.w).filter(k=>DB[k]);
   main.innerHTML=`<div class="page"><h1>Từ vựng của em</h1><div class="rev">${A.fox()}<div><strong>${d.length?`${d.length} từ cần ôn hôm nay`:kn.length?'Hôm nay không còn từ nào cần ôn':'Em chưa học từ nào'}</strong><p>${kn.length?'Từ làm đúng sẽ quay lại sau 1, 3, 7, 14 rồi 30 ngày. Từ làm sai quay lại ngay.':'Học bài Từ vựng 1 của unit đầu tiên, từ mới sẽ hiện ở đây.'}</p>${kn.length?`<button class="btn" id="rev">${d.length?'Ôn từ ngay':'Ôn thêm 10 từ'}</button>`:'<a class="btn" href="#u1">Đến Unit 1</a>'}</div></div>
   <div class="tools"><input type="search" id="find" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt" aria-label="Tìm từ"><label class="ck"><input type="checkbox" id="all" ${kn.length?'':'checked'}> Hiện cả từ chưa học</label></div><div class="bank" id="bank"></div></div>`;
@@ -134,7 +134,7 @@ const mc=(title,top,right,wrong,o={})=>({draw(el,set){const op=shuf([right,...wr
     this.key=k=>B[k-1]?.click();
     this.check=()=>{B.forEach((b,i)=>{b.disabled=true;if(op[i]===right)b.classList.add('ok');else if(i===sel)b.classList.add('no')});return{ok:op[sel]===right,ans:right,note:o.note}};
     if(o.auto)say(o.auto)},word:o.word});
-const card=(u,v)=>({info:1,draw(el){const c=ctx(u,v);el.innerHTML=`<h2>Từ mới</h2><div class="flash"><div class="line">${sayB(v[0])}<p class="w" lang="en">${esc(v[0])}</p></div><p class="ipa">/${esc(v[3])}/</p><p class="big vi"><b>${esc(v[2])}</b></p><hr><div class="line"><p class="big" lang="en" style="flex:1">${esc(c[0])}<mark>${esc(c[1])}</mark>${esc(c[2])}</p>${sayB(c.join(''),'Nghe câu')}</div></div>`;if(hasV())say(v[0])}});
+const card=(u,v)=>({info:1,draw(el){const c=ctx(u,v);el.innerHTML=`<h2>Từ mới</h2><div class="flash"><div class="line">${sayB(v[0])}<p class="w" lang="en">${esc(v[0])}</p></div><p class="ipa">/${esc(v[3])}/</p><p class="big vi"><b>${esc(v[2])}</b></p>${v[4]?`<p lang="en">${esc(v[4])}</p>`:''}<hr><div class="line"><p class="big" lang="en" style="flex:1">${esc(c[0])}<mark>${esc(c[1])}</mark>${esc(c[2])}</p>${sayB(c.join(''),'Nghe câu')}</div></div>`;if(hasV())say(v[0])}});
 const others=(u,v,n,f)=>{const out=[];for(const x of shuf([...u.v,...shuf(U.filter(y=>y.s===u.s&&y!==u)).flatMap(y=>y.v).slice(0,20)].slice(0)))if(x[2]!==v[2]&&x[0]!==v[0]&&x[f]!==v[f]&&!out.includes(x[f]))out.push(x[f]);return out.slice(0,n)};
 const near=(u,v,n,f)=>{const o=[...new Set(shuf(u.v.filter(x=>x[2]!==v[2]&&x[0]!==v[0])).map(x=>x[f]))].slice(0,n);return o.length<n?others(u,v,n,f):o};
 const en2vi=(u,v)=>mc('Từ này nghĩa là gì?',`<div class="line en-q">${sayB(v[0])}<p class="w" lang="en">${esc(v[0])}</p></div>`,v[2],near(u,v,3,2),{word:v[0],note:v[0]+': '+v[2]});
@@ -192,7 +192,7 @@ const think=u=>({info:1,label:'Hoàn thành',draw(el){el.innerHTML=`<h2>Nghĩ r�
 
 /* ---------- Chạy bài ---------- */
 const build=(u,l)=>{if(l<3){const W=slice(u,l),q=[card(u,W[0]),card(u,W[1]),en2vi(u,W[0]),listen(u,W[1]),...W.slice(2).map(v=>card(u,v))];W.slice(2).forEach((v,i)=>q.push(i%2?listen(u,v):en2vi(u,v)));return[...q,...(W.length>5?[match(W.slice(0,W.length>>1)),match(W.slice(W.length>>1))]:[match(W)]),...shuf(W).slice(0,2).map(v=>gap(u,v)),...shuf(W).slice(0,2).map(v=>vi2en(u,v))]}
-  if(l===3)return[pat(u.pat[0]),pat(u.pat[1]),...u.f.map(fill),order(u.pat[0][2],u.pat[0][3]),order(u.pat[1][2],u.pat[1][3])];
+  if(l===3)return[...u.pat.map(pat),...u.f.map(fill),...u.pat.map(p=>order(p[2],p[3]))];
   if(l===4){const V=shuf(u.v).sort((a,b)=>(S.w[a[0]]?.b??1)-(S.w[b[0]]?.b??1)),a=V.filter(v=>/^[a-z]{4,10}$/.test(v[0])).slice(0,3);return[...a.map(spell),...V.filter(v=>!a.includes(v)&&(u.p<100||v[0].length<19)).slice(0,6).map(type)]}
   if(l===5)return u.o.map(o=>order(o[0],o[1]));
   return[read(u),...u.q.map((q,i)=>quest(u,q,i+1)),think(u)]};
