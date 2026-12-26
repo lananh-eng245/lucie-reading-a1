@@ -45,6 +45,6 @@ ic:{voc:I('<rect x="3" y="6" width="13" height="15" rx="2"/><path d="M8 3h11a2 2
 pat:I('<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>'),wri:I('<path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4"/>'),
 ord:I('<rect x="3" y="4" width="8" height="6" rx="1.500"/><rect x="14" y="4" width="7" height="6" rx="1.500"/><rect x="3" y="14" width="6" height="6" rx="1.500"/><rect x="12" y="14" width="9" height="6" rx="1.500"/>'),
 read:I('<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14"/>'),
-say:I('<path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11"/>'),stop:I('<rect x="6" y="6" width="12" height="12" rx="2"/>'),x:I('<path d="M5 5l14 14M19 5L5 19"/>'),lock:I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+say:I('<path d="M4 9h4l5-4v14l-5-4H4zM17 9a4 4 0 0 1 0 6M19.500 6.500a8 8 0 0 1 0 11"/>'),stop:I('<rect x="6" y="6" width="12" height="12" rx="2"/>'),x:I('<path d="M5 5l14 14M19 5L5 19"/>'),unlock:I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.600-1.700"/>'),lock:I('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
 fire:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f0692c" d="M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1.500-5 3-6 0 2 1 3 2 3 1-3 0-6 2-10z"/><path fill="#ffd447" d="M12 13c.5 2 3 3 3 5.500a3 3 0 0 1-6 0c0-2 2-3 3-5.500z"/></svg>'}}
 })();
