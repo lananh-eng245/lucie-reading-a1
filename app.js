@@ -259,19 +259,19 @@ const think=u=>({info:1,label:'Hoàn thành',draw(el){el.innerHTML=`<h2>Nghĩ r�
 /* ---------- Chạy bài ---------- */
 // Bài từ vựng mầm non: giới thiệu 4 từ một lượt, hỏi lại theo thứ tự ngẫu nhiên, rồi ôn xen kẽ từ của các bài trước trong unit
 const build=(u,l)=>{if(l<3&&!kin(u)){const W=slice(u,l),q=[card(u,W[0]),card(u,W[1]),en2vi(u,W[0]),listen(u,W[1]),...W.slice(2).map(v=>card(u,v))];W.slice(2).forEach((v,i)=>q.push(i%2?listen(u,v):en2vi(u,v)));return[...q,...(W.length>5?[match(W.slice(0,W.length>>1)),match(W.slice(W.length>>1))]:[match(W.length<4?[...W,...shuf(u.v.filter(v=>!W.includes(v))).slice(0,4-W.length)]:W)]),...shuf(W).slice(0,2).map(v=>gap(u,v)),...shuf(W).slice(0,2).map(v=>vi2en(u,v))]}
-  if(l<3){const W=slice(u,l),cu=[0,1,2].slice(0,l).flatMap(k=>slice(u,k)),q=[],C=v=>v[0].includes(' '),G=v=>/^[a-z]{3,8}$/i.test(v[0]);KN=[...cu];
-    const de=[en2vi,listen,vi2en],mot=(f,v)=>f(u,v),dao=V=>{const r=Math.random()*3|0;shuf(V).forEach((v,k)=>q.push(mot(de[(k+r)%3],v)))};
-    for(let i=0;i<W.length;){const k=W.length-i===5?5:4,c=W.slice(i,i+=k);c.forEach(v=>{KN.push(v);q.push(card(u,v))});dao(c)}
-    const M=W.length<4?[...W,...shuf(cu).slice(0,4-W.length)]:W;
-    q.push(...(M.length>5?[match(M.slice(0,M.length>>1)),match(M.slice(M.length>>1))]:[match(M)]));
-    // Mức 1: thiếu 1 chữ. Mức 2: thiếu 2 chữ, ghép từ ngắn. Mức 3: thiếu 3 chữ, ghép cả từ dài và cụm từ
-    const V=l?shuf([...W,...shuf(cu).slice(0,l*3)]):shuf(W),on=[],them=(f,v)=>v&&on.push([f,v]),X_=shuf(V.filter(G)).sort((a,b)=>l===1?a[0].length-b[0].length:l>1?b[0].length-a[0].length:0),Y=shuf(KN.filter(C));
-    shuf(V.filter(v=>v[0].replace(/[^a-z]/gi,'').length>l+1)).slice(0,3).forEach(v=>them((u,v)=>thieu(v,l+1),v));
-    X_.slice(0,l?3:1).forEach(v=>them((u,v)=>kem(spell(v),v[0]),v));
-    them(vi2en,Y[0]);them(en2vi,Y[1]||Y[0]);if(l)Y.slice(2,l+2).forEach(v=>them((u,v)=>cumtu(v),v));
-    shuf(l?cu:W).slice(0,l+2).forEach(v=>them(de[Math.random()*3|0],v));
-    const o=shuf(on);for(let i=1;i<o.length;i++)if(o[i][1]===o[i-1][1]){const k=o.findIndex((x,n)=>n>i&&x[1]!==o[i-1][1]);if(k>0)[o[i],o[k]]=[o[k],o[i]]}
-    o.forEach(([f,v])=>q.push(mot(f,v)));KN=null;return q}
+  if(l<3){const W=slice(u,l),cu=[0,1,2].slice(0,l).flatMap(k=>slice(u,k)),q=[],C=v=>v[0].includes(' '),G=v=>/^[a-z]{2,8}$/i.test(v[0]);KN=[...cu];
+    // Mỗi vòng: 2-3 từ mới, chọn nghĩa hai chiều, điền chữ còn thiếu, sắp chữ thành từ, nối từ; vòng sau xen từ của vòng trước. Mục 1-2-3 thiếu 1-2-3 chữ
+    let cuoi=null;const hoi=(f,v)=>{q.push(f(u,v));cuoi=v},luot=P=>{const o=shuf(P);if(o.length>1&&o[0][1]===cuoi)o.push(o.shift());o.forEach(([f,v])=>hoi(f,v))},
+      dien=(u,v)=>thieu(v,l+1),ghepC=(u,v)=>C(v)?cumtu(v):kem(spell(v),v[0]),dc=v=>C(v)||G(v),lay=(V,n)=>shuf(V).slice(0,n);
+    const vong=[];for(let i=0,n=W.length;n>0;){const k=n===4||n===2?2:Math.min(3,n);vong.push(W.slice(i,i+k));i+=k;n-=k}
+    for(const c of vong){const truoc=[...KN];c.forEach(v=>{KN.push(v);q.push(card(u,v));cuoi=v});
+      luot(c.map(v=>[en2vi,v]));luot(c.map((v,i)=>[i===1?listen:vi2en,v]));
+      luot([...lay(c.filter(v=>v[0].length>1),2),...lay(truoc.filter(v=>v[0].length>1),1)].map(v=>[dien,v]));
+      luot([...lay(c.filter(dc),2),...lay(truoc.filter(dc),1)].map(v=>[ghepC,v]));
+      q.push(match([...c,...lay(truoc,4-c.length)]));cuoi=null}
+    // Cuối bài: ôn ngẫu nhiên từ của cả các mục trước
+    const D_=shuf([en2vi,vi2en,dien,ghepC,listen]);luot(lay(cu.length?cu:W,cu.length?4:2).map((v,i)=>[D_[i]===ghepC&&!dc(v)||D_[i]===dien&&v[0].length<2?vi2en:D_[i],v]));
+    KN=null;return q}
   if(kin(u)&&l===5)return u.o.map(xep);
   if(kin(u)&&l===6)return[...u.pat.map(pat),...shuf(u.o).slice(0,2).map(o=>hasV()?ngheCau(u,o):0).filter(Boolean),...u.f.map(fill),read(u),...u.q.map((q,i)=>quest(u,q,i+1)),think(u)];
   if(l===4){const V=shuf(u.v).sort((a,b)=>(S.w[a[0]]?.b??1)-(S.w[b[0]]?.b??1)),a=V.filter(v=>/^[a-z]{4,10}$/.test(v[0])).slice(0,3);return[...a.map(spell),...V.filter(v=>!a.includes(v)&&(u.p<100||v[0].length<19)).slice(0,6).map(type)]}
