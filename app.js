@@ -53,22 +53,29 @@ let tts=null,voice=null,sid=0;const syn=window.speechSynthesis;
 const ODD=/eddy|flo\b|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|fred|good news|jester|junior|kathy|organ|ralph|superstar|trinoids|whisper|wobble|zarvox/i;
 const pickV=()=>{const e=(syn?.getVoices()||[]).filter(x=>/^en/i.test(x.lang)),g=e.filter(x=>!ODD.test(x.name)),v=g.length?g:e;voice=v.find(x=>/en.GB/i.test(x.lang)&&/kate|serena|martha|stephanie/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang)&&/female|sonia|google/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang))||v.find(x=>/en.US/i.test(x.lang))||v[0]||null};
 if(syn){pickV();syn.addEventListener?.('voiceschanged',pickV)}
-const hush=()=>{sid++;try{if(syn&&(syn.speaking||syn.pending))syn.cancel()}catch(_){}try{tts?.stop()}catch(_){}};
-const say=(t,rate=.88)=>new Promise(res=>{const was=syn&&(syn.speaking||syn.pending);hush();const me=sid;if(syn&&!voice)pickV();
+// Giọng trẻ em thu sẵn: mỗi unit một file audio/pN.mp3, CLIPS[câu]=[N, giây bắt đầu, độ dài]. Thiếu câu nào thì máy tự đọc
+const CL=window.CLIPS||{},bufs=new Map();let ac,src=null,cur=0; // cur: bài đang học, để mỗi bài giữ một giọng
+const actx=()=>{if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(_){}ac=new(window.AudioContext||window.webkitAudioContext)()}if(ac.state!=='running')ac.resume().catch(()=>{});return ac};
+const load=p=>{if(!bufs.has(p)){const b=fetch(`audio/p${p}.mp3?${window.CLIPS_V||''}`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>actx().decodeAudioData(a,ok,no)));b.catch(()=>bufs.delete(p));bufs.set(p,b);if(bufs.size>4)bufs.delete(bufs.keys().next().value)}return bufs.get(p)};
+const clip=async(c,me)=>{const b=await load(c[0]);if(me!==sid)return false;const a=actx();if(a.state!=='running')await Promise.race([a.resume(),new Promise(r=>setTimeout(r,400))]);if(me!==sid)return false;
+  return new Promise(res=>{const n=a.createBufferSource();n.buffer=b;n.connect(a.destination);src=n;const w=setTimeout(()=>res(me===sid),c[2]*1000+700);n.onended=()=>{clearTimeout(w);res(me===sid)};n.start(0,c[1],c[2])})};
+const say=async(t,rate)=>{t=t.trim();const c=CL[cur+'|'+t]||CL[t];if(c){hush();const me=sid;try{return await clip(c,me)}catch(_){if(me!==sid)return false}}return speak(t,rate)};
+const hush=()=>{sid++;try{src?.stop()}catch(_){}src=null;try{if(syn&&(syn.speaking||syn.pending))syn.cancel()}catch(_){}try{tts?.stop()}catch(_){}};
+const speak=(t,rate=.88)=>new Promise(res=>{const was=syn&&(syn.speaking||syn.pending);hush();const me=sid;if(syn&&!voice)pickV();
   if(voice||(syn&&!tts)){const u=new SpeechSynthesisUtterance(t);u.lang=voice?.lang||'en-GB';if(voice)u.voice=voice;u.rate=rate;
     // Safari đôi khi không báo đã đọc xong: tự chuyển câu sau một khoảng dư
     let w=setTimeout(()=>res(me===sid),4000+t.length*130/rate);const end=ok=>{clearTimeout(w);res(ok)};
-    u.onend=()=>end(me===sid);u.onerror=()=>end(false);say.keep=u;
+    u.onend=()=>end(me===sid);u.onerror=()=>end(false);speak.keep=u;
     const go=()=>{if(me!==sid)return end(false);try{syn.resume()}catch(_){}syn.speak(u)};
     was?setTimeout(go,70):go()}
   else if(tts)tts.speak(t,{language:'en',rate}).then(()=>res(me===sid),()=>res(false));else res(false)});
-const hasV=()=>!!(voice||tts);
+const hasV=()=>!!(window.CLIPS||voice||tts);
 const sayB=(t,l='Nghe')=>`<button class="say" type="button" data-say="${esc(t)}" aria-label="${l}: ${esc(t)}">${A.ic.say}</button>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
-let ac;const ding=ok=>{try{ac??=new AudioContext();if(ac.state!=='running')ac.resume();[ok?660:240,ok?880:200].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.1;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(_){}};
+const ding=ok=>{try{actx();[ok?660:240,ok?880:200].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.1;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)})}catch(_){}};
 
 // iOS chỉ cho phát tiếng sau lần chạm đầu tiên
-document.addEventListener('touchend',()=>{try{if(syn&&!syn.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}ac??=new AudioContext();ac.resume()}catch(_){}},{once:true,passive:true});
+document.addEventListener('touchend',()=>{try{if(syn&&!syn.speaking){const u=new SpeechSynthesisUtterance(' ');u.volume=0;syn.speak(u)}actx()}catch(_){}},{once:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hush()});
 // Bàn phím iOS che phần dưới màn hình: bài học co theo vùng còn nhìn thấy
 const vv=window.visualViewport,fit=()=>{const L=document.querySelector('#lesson');if(!vv||vv.scale>1.05){L.style.height=L.style.top='';return}const kb=innerHeight-vv.height>120;L.style.top=kb?vv.offsetTop+'px':'';L.style.height=kb?vv.height+'px':'';L.style.bottom=kb?'auto':'';L.classList.toggle('kb',kb);
@@ -204,7 +211,7 @@ const run=(items,fin)=>{hush();R={q:items.map(x=>({x,first:true})),n:items.lengt
   L.hidden=false;main.inert=true;$('#top').inert=true;document.body.style.overflow='hidden';
   L.innerHTML=`<div class="bar"><button id="quit" aria-label="Thoát bài học">${A.ic.x}</button><div role="progressbar" aria-label="Tiến độ bài học" aria-valuemin="0" aria-valuemax="100"><i></i></div></div><div class="body"></div><div class="foot"><div><p class="fb" aria-live="polite"></p><button class="btn" id="act"></button></div></div>`;
   $('#quit').onclick=()=>R.i?ask('Thoát bài học? Bài này sẽ phải làm lại từ đầu.',close_):close_();$('#act').onclick=act;step()};
-const close_=()=>{hush();R=null;L.hidden=true;L.innerHTML='';main.inert=false;$('#top').inert=false;document.body.style.overflow='';route(true)};
+const close_=()=>{hush();cur=0;R=null;L.hidden=true;L.innerHTML='';main.inert=false;$('#top').inert=false;document.body.style.overflow='';route(true)};
 const prog=()=>{const p=Math.round(R.i/R.q.length*100);$('.bar i').style.width=p+'%';$('.bar div').setAttribute('aria-valuenow',p)};
 const foot=(cls,h,b,dis)=>{$('.foot').className='foot '+cls;$('.fb').innerHTML=h;const a=$('#act');a.textContent=b;a.disabled=!!dis};
 const step=()=>{hush();if(R.i>=R.q.length)return end();prog();const {x}=R.q[R.i],b=$('.body'),el=document.createElement('div');el.className='q'+(x.wide?' two':'');b.replaceChildren(el);b.scrollTop=0;
@@ -219,7 +226,7 @@ const end=()=>{const pct=R.graded?R.right/R.graded:1,s=pct>=.9?3:pct>=.7?2:1,xp=
   S.xp[day()]=(S.xp[day()]||0)+xp;const o=R.fin(s,R);save();stats();
   $('.body').innerHTML=`<div class="q end">${A.fox()}${stars(s)}<h2>${o.title}</h2><dl><div><dt>Điểm</dt><dd>+${xp}</dd></div><div><dt>Đúng ngay lần đầu</dt><dd>${R.right}/${R.graded}</dd></div><div><dt>Chuỗi ngày</dt><dd>${streak()}</dd></div></dl>${R.wrong.size?`<p>Từ cần xem lại: <b lang="en">${[...R.wrong].map(esc).join(', ')}</b></p>`:''}${o.next?'<button class="btn ghost" id="map">Về unit</button>':''}</div>`;
   if($('#map'))$('#map').onclick=close_;R.state='done';R.after=o.next||close_;foot('','',o.next?o.label:'Xong')};
-const start=(u,l)=>{way=kin(u)?'k':'m';try{localStorage.setItem(KEY+'-way',way)}catch(_){}go_(u,l)};
+const start=(u,l)=>{cur=u.p;if(window.CLIPS)load(u.p).catch(()=>{});way=kin(u)?'k':'m';try{localStorage.setItem(KEY+'-way',way)}catch(_){}go_(u,l)};
 const go_=(u,l)=>run(build(u,l),(s,r)=>{const k=dk(u.p,l);S.done[k]=Math.max(S.done[k]||0,s);
   if(l<3)slice(u,l).forEach(v=>grade(v[0],!r.wrong.has(v[0])));else r.wrong.forEach(w=>grade(w,false));
   if(location.hash!=='#u'+(u.i+1))history.replaceState(null,'','#u'+(u.i+1));
