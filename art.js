@@ -7,7 +7,8 @@ const S=[
  {sky:['#c4f0e2','#5cc7b2'],sun:['#fffbd6',820,100,44],far:'#3fa79a',mid:'#24837d',near:'#125a5c',edge:'#3da397'},
  {sky:['#ffc08a','#ee5f4d'],sun:['#ffe6a8',930,190,66],far:'#c74a52',mid:'#8f3354',near:'#53214a',edge:'#b8495f'},
  {sky:['#23265f','#4a4796'],sun:['#fdf3cf',940,80,38],far:'#34357c',mid:'#25265f',near:'#161840',edge:'#4d4f9d'},
- {sky:['#2a1248','#7a3b86'],sun:['#ffd9a8',870,105,56],far:'#54286f',mid:'#3a1a55',near:'#211036',edge:'#7a4a93'}];
+ {sky:['#2a1248','#7a3b86'],sun:['#ffd9a8',870,105,56],far:'#54286f',mid:'#3a1a55',near:'#211036',edge:'#7a4a93'},
+ {sky:['#d6efff','#ffd6e6'],sun:['#fff3b8',940,90,50],far:'#bfe3a8',mid:'#92cf86',near:'#5fae6a',edge:'#b4e09f'}];
 const cloud=(x,y,s,o)=>`<path transform="translate(${x} ${y}) scale(${s})" opacity="${o}" fill="#fff" d="M0 40h150a24 24 0 0 0 0-48 36 36 0 0 0-62-20 30 30 0 0 0-50 14A28 28 0 0 0 0 40z"/>`;
 const tree=(x,y,s,c,e)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-5 0h10v-40h-10z" fill="#4a2a2f"/><path d="M0-130c30 22 40 60 26 86-10 14-42 14-52 0-14-26-4-64 26-86z" fill="${c}"/><path d="M0-130c30 22 40 60 26 86-5 7-16 10-26 10 16-30 14-64 0-96z" fill="${e}"/></g>`;
 const extra=[
@@ -18,6 +19,7 @@ const extra=[
  c=>`<g fill="none" stroke="#3a1638" stroke-width="7"><path d="M560 312h520" stroke-width="12"/><path d="M660 330v-150M960 330v-150" stroke-width="13"/><path d="M560 300q60-20 100-116 150 190 300 0 40 96 120 116"/>${[700,740,780,820,860,900].map((x,i)=>`<path stroke-width="3" d="M${x} 308V${[232,262,276,276,262,232][i]}"/>`).join('')}</g>`,
  c=>[[90,60],[210,130],[330,50],[470,110],[610,40],[720,130],[800,60],[1050,150],[1130,60],[400,170],[560,180]].map(([x,y],i)=>`<path transform="translate(${x} ${y}) scale(${.6+i%3*.3})" fill="#fff6cf" d="M0-10l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>`).join('')];
 extra.push(c=>extra[5](c)+`<ellipse cx="870" cy="105" rx="98" ry="20" transform="rotate(-14 870 105)" fill="none" stroke="#ff9f7d" stroke-width="9"/><g transform="translate(420 130) rotate(38)"><path d="M-16 46l-20 26v-40l12-18zM16 46l20 26v-40l-12-18z" fill="#d8542e"/><path d="M0-60c26 24 30 70 18 108h-36c-12-38-8-84 18-108z" fill="#fff8ee"/><circle cy="-6" r="11" fill="#5cb8d6"/><path d="M-12 50h24L0 86z" fill="#ffd447"/></g>`);
+extra.push(c=>`<g fill="none" stroke-width="16">${['#f0692c','#ffd447','#5cb85c','#4aa8e8','#b08ae8'].map((f,i)=>`<path stroke="${f}" d="M${560+i*16} 330a${200-i*16} ${200-i*16} 0 0 1 ${400-i*32} 0"/>`).join('')}</g>`+[[330,120,'#e8472f'],[400,80,'#ffc02e'],[460,140,'#4aa8e8']].map(([x,y,f])=>`<path d="M${x} ${y+34}Q${x+10} ${y+90} ${395} 300" stroke="#8a7a8a" stroke-width="3" fill="none"/><ellipse cx="${x}" cy="${y}" rx="28" ry="35" fill="${f}"/><ellipse cx="${x-9}" cy="${y-12}" rx="6" ry="10" fill="#fff" opacity=".6"/>`).join(''));
 const fox=(o='')=>`<g ${o}><path d="M150 236c52 8 88-22 78-66-4-20-22-28-34-18 4 26-14 44-44 48z" fill="#d9531c"/><path d="M228 170c-4-20-22-28-34-18 3 14-1 26-10 34 16 4 36 0 44-16z" fill="#fff1de"/>
 <path d="M60 244c-6-60 14-110 50-110s58 50 52 110z" fill="#f0692c"/><path d="M118 134c32 8 50 56 44 110h-34c8-40 6-80-10-110z" fill="#cf4d18"/><path d="M84 244c-4-46 8-82 27-82s30 36 27 82z" fill="#fff1de"/>
 <path d="M50 34l12 52 34-22zM172 34l-12 52-34-22z" fill="#cf4d18"/><path d="M58 48l8 30 18-12zM164 48l-8 30-18-12z" fill="#3a1c2a"/>
