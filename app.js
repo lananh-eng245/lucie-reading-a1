@@ -122,9 +122,9 @@ const unit=u=>{const f=LES.findIndex((_,l)=>!done(u,l));
   <ol class="trail"><svg></svg>${LES.map(([t,n],l)=>{const d=done(u,l),c=can(u,l);return `<li style="--k:${K[l%4]}" class="${l===f?'now':''}"><button id="l${l}" data-l="${l}" ${c?'':'disabled'}><span class="bub" style="--p:${d?100:0}"><span>${c?A.ic[t]:A.ic.lock}</span></span><span><strong>${n}</strong><small>${d?stars(d):c?LD(u,l):'Học bài trước để mở'}</small></span></button></li>`}).join('')}</ol></div></section>`;
   main.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>start(u,+b.dataset.l))};
 // Unit nhiều từ (trên 13) chia đều ba bài; các unit khác giữ 4, 4, còn lại
-const slice=(u,l)=>{const n=u.v.length,k=n>13||n<11?[0,Math.ceil(n/3),Math.ceil(n*2/3),n]:[0,4,8,n];return u.v.slice(k[l],k[l+1])};
+const slice=(u,l)=>{const n=u.v.length,k=kin(u)?[0,4,Math.min(8,n),n]:n>13||n<11?[0,Math.ceil(n/3),Math.ceil(n*2/3),n]:[0,4,8,n];return u.v.slice(k[l],k[l+1])};
 const SRC=u=>kin(u)?'Kindergarten':u.p>100?'Bài đọc thêm':`Trang ${u.p} trong PDF`;
-const LD=(u,l)=>l<3?esc(slice(u,l).map(v=>v[0]).join(', ')):[u.pat.length+(u.p>116&&!kin(u)?' mẫu câu khó trong bài':' mẫu câu quan trọng trong bài'),'Nhớ mặt chữ, viết đúng chính tả',u.o.length+' câu xáo trộn',`Đọc cả bài rồi trả lời ${u.q.length} câu hỏi`][l-3];
+const LD=(u,l)=>l<3?esc(slice(u,l).map(v=>v[0]).join(', '))||`Ôn lại cả ${u.v.length} từ`:[u.pat.length+(u.p>116&&!kin(u)?' mẫu câu khó trong bài':' mẫu câu quan trọng trong bài'),'Nhớ mặt chữ, viết đúng chính tả',u.o.length+' câu xáo trộn',`Đọc cả bài rồi trả lời ${u.q.length} câu hỏi`][l-3];
 const words=()=>{const d=dueW(),kn=Object.keys(S.w).filter(k=>DB[k]);
   main.innerHTML=`<div class="page"><h1>Từ vựng của em</h1><div class="rev">${A.fox()}<div><strong>${d.length?`${d.length} từ cần ôn hôm nay`:kn.length?'Hôm nay không còn từ nào cần ôn':'Em chưa học từ nào'}</strong><p>${kn.length?'Từ làm đúng sẽ quay lại sau 1, 3, 7, 14 rồi 30 ngày. Từ làm sai quay lại ngay.':'Học bài Từ vựng 1 của unit đầu tiên, từ mới sẽ hiện ở đây.'}</p>${kn.length?`<button class="btn" id="rev">${d.length?'Ôn từ ngay':'Ôn thêm 10 từ'}</button>`:'<a class="btn" href="#u1">Đến Unit 1</a>'}</div></div>
   <div class="tools"><input type="search" id="find" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt" aria-label="Tìm từ"><label class="ck"><input type="checkbox" id="all" ${kn.length?'':'checked'}> Hiện cả từ chưa học</label></div><div class="bank" id="bank"></div></div>`;
@@ -211,13 +211,15 @@ const think=u=>({info:1,label:'Hoàn thành',draw(el){el.innerHTML=`<h2>Nghĩ r�
   if(!kin(u))$('#think',el).oninput=e=>{S.ans[u.p]={t:e.target.value,u:Date.now()};save()}}});
 
 /* ---------- Chạy bài ---------- */
-const build=(u,l)=>{if(l<3){const W=slice(u,l),cu=u.v.slice(0,u.v.indexOf(W[0])),q=[];KN=[...cu];
-    const moi=v=>{KN.push(v);q.push(card(u,v))},hoi=f=>q.push(f());moi(W[0]);if(W[1])moi(W[1]);
-    hoi(()=>en2vi(u,W[0]));if(W[1])hoi(()=>listen(u,W[1]));
-    for(let i=2;i<W.length;i+=2){const c=W.slice(i,i+2);c.forEach(moi);c.forEach((v,k)=>hoi(()=>(i+k)%2?listen(u,v):en2vi(u,v)))}
-    const M=W.length<4?[...W,...shuf(cu).slice(0,4-W.length)]:W;q.push(...(M.length>5?[match(M.slice(0,M.length>>1)),match(M.slice(M.length>>1))]:[match(M)]));
-    shuf(W).slice(0,2).forEach(v=>hoi(()=>gap(u,v)));shuf(W).slice(0,2).forEach(v=>hoi(()=>vi2en(u,v)));KN=null;return q}
-  if(l===3)return[...u.pat.map(pat),...u.f.map(fill),...u.pat.map(p=>order(p[2],p[3]))];
+// Bài từ vựng: giới thiệu 4 từ một lượt, hỏi lại theo thứ tự ngẫu nhiên, rồi ôn xen kẽ từ của các bài trước trong unit
+const build=(u,l)=>{if(l<3){const W=slice(u,l),cu=u.v.slice(0,u.v.length-slice(u,2).length-(l<2?slice(u,1).length:0)-(l<1?slice(u,0).length:0)),q=[];KN=[...cu];
+    const D_=[en2vi,listen,vi2en],hoi=(f,v)=>q.push(f(u,v)),dao=V=>{const r=Math.random()*3|0;shuf(V).forEach((v,k)=>hoi(D_[(k+r)%3],v))};
+    for(let i=0;i<W.length;){const k=W.length-i===5?5:4,c=W.slice(i,i+=k);c.forEach(v=>{KN.push(v);q.push(card(u,v))});dao(c)}
+    const M=W.length?W.length<4?[...W,...shuf(cu).slice(0,4-W.length)]:W:shuf(cu).slice(0,5);if(!W.length)dao(cu);
+    q.push(...(M.length>5?[match(M.slice(0,M.length>>1)),match(M.slice(M.length>>1))]:[match(M)]));
+    const on=shuf([...shuf(W.length?W:cu).slice(0,3).map(v=>[gap,v]),...(W.length?shuf(W).slice(0,2).map(v=>[vi2en,v]):[]),...shuf(cu).slice(0,W.length?4:0).map(v=>[[en2vi,listen,vi2en,gap][Math.random()*4|0],v])]);
+    for(let i=1;i<on.length;i++)if(on[i][1]===on[i-1][1]){const k=on.findIndex((x,n)=>n>i&&x[1]!==on[i][1]);if(k>0)[on[i],on[k]]=[on[k],on[i]]}
+    on.forEach(([f,v])=>hoi(f,v));KN=null;return q}
   if(l===4&&kin(u)){const V=shuf(u.v).sort((a,b)=>(S.w[a[0]]?.b??1)-(S.w[b[0]]?.b??1));return V.filter(v=>/^[a-z]{3,8}$/i.test(v[0])).slice(0,6).map(spell)} // mầm non: chỉ bấm chọn chữ cái, không gõ phím
   if(l===4){const V=shuf(u.v).sort((a,b)=>(S.w[a[0]]?.b??1)-(S.w[b[0]]?.b??1)),a=V.filter(v=>/^[a-z]{4,10}$/.test(v[0])).slice(0,3);return[...a.map(spell),...V.filter(v=>!a.includes(v)&&(u.p<100||v[0].length<19)).slice(0,6).map(type)]}
   if(l===5)return u.o.map(o=>order(o[0],o[1]));
@@ -244,7 +246,7 @@ const end=()=>{const pct=R.graded?R.right/R.graded:1,s=pct>=.9?3:pct>=.7?2:1,xp=
   if($('#map'))$('#map').onclick=close_;R.state='done';R.after=o.next||close_;foot('','',o.next?o.label:'Xong');raiL()};
 const start=(u,l)=>{cur=u.p;if(window.CLIPS)load(u.p).catch(()=>{});way=kin(u)?'k':'m';try{localStorage.setItem(KEY+'-way',way)}catch(_){}go_(u,l)};
 const go_=(u,l)=>run(build(u,l),(s,r)=>{const k=dk(u.p,l);S.done[k]=Math.max(S.done[k]||0,s);
-  if(l<3)slice(u,l).forEach(v=>grade(v[0],!r.wrong.has(v[0])));else r.wrong.forEach(w=>grade(w,false));
+  if(l<3)slice(u,l).forEach(v=>grade(v[0],!r.wrong.has(v[0])));r.wrong.forEach(w=>grade(w,false));
   if(location.hash!=='#u'+(u.i+1))history.replaceState(null,'','#u'+(u.i+1));
   return l<6?{title:'Xong bài '+LES[l][1],next:()=>start(u,l+1),label:'Bài tiếp: '+LES[l+1][1]}:{title:`Xong Unit ${u.i+1}: ${esc(u.en)}`,...(U[u.i+1]?{next:()=>{location.hash='u'+(u.i+2)},label:'Đến Unit '+(u.i+2)}:{})}});
 const review=ks=>run(shuf(ks.map((k,i)=>{const{v,u}=DB[k];return[kin(u)?/^[a-z]{3,8}$/i.test(k)?spell:x=>vi2en(u,x):type,x=>en2vi(u,x),x=>gap(u,x),x=>listen(u,x)][i%4](v)})),(s,r)=>{ks.forEach(k=>grade(k,!r.wrong.has(k),true));return{title:'Ôn xong '+ks.length+' từ'}});
